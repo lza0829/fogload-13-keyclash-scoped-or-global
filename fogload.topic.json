@@ -1,0 +1,13 @@
+{
+  "nn": "13",
+  "stem": "13-keyclash-scoped-or-global",
+  "arms": [
+    "keyclash_scoped",
+    "keyclash_global_unique"
+  ],
+  "labels": {
+    "keyclash_scoped": "样本内隔离",
+    "keyclash_global_unique": "全局唯一"
+  },
+  "fixture": "keyclash"
+}
