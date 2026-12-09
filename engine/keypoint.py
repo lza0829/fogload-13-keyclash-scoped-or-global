@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from engine.catalog import get_sample, load_expected
 from engine.dynamic_trace import run_dynamic
+from engine.policy_runtime import apply_to_bundle
 from engine.present import lines_of, table, view
 
 
@@ -37,4 +38,5 @@ def compare_keypoints(sample_id: str, dynamic: dict | None = None) -> dict:
         table_data=table(["关键点", "结果"], rows or [["（无）", "-"]]),
     )
     out.update({"ok": ok, "sample_id": sample_id, "missing": missing, "got": got})
-    return out
+    # 关键点行集合必须跟随当前选定作用域盖权威章（样本编号作用域 / 全局唯一）。
+    return apply_to_bundle(out)

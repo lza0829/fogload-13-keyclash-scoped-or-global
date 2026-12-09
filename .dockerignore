@@ -1,0 +1,6 @@
+# 后端镜像构建上下文（context 为仓库根）不需要前端与版本库/缓存
+.git
+**/__pycache__/
+**/*.pyc
+frontend
+data/runs/*.trace

@@ -15,6 +15,21 @@ from engine.paths import RUNS_DIR
 from engine.present import lines_of, table, view
 
 
+def read_trace_lines(trace_path: Path) -> List[str]:
+    """读取迹行；只认以换行收尾的完整行。
+
+    抽取中途被 SIGTERM/SIGKILL 截断时，文件末尾可能留下半截行
+    （例如 ``KEYPOINT COMMON-GA`` 没有换行），这种残缺尾行必须丢弃，
+    不能当成一条完整关键点交付；下一轮重跑会重新拼出完整迹（rewind）。
+    """
+    raw = trace_path.read_bytes()
+    text = raw.decode("utf-8", errors="replace")
+    parts = text.split("\n")
+    if text and not text.endswith("\n"):
+        parts = parts[:-1]
+    return parts
+
+
 def _try_gdb_summary(binary: Path, trace_file: Path) -> List[str]:
     gdb = shutil.which("gdb")
     if not gdb:
@@ -59,12 +74,18 @@ def run_dynamic(sample_id: str) -> dict:
     )
     elapsed_ms = round((time.time() - started) * 1000, 2)
 
+    # 测试钩子 FOGLOAD_FORCE_MIDCUT：把抽取窗口拉长，让外部 SIGTERM
+    # （fixtures/keyclash/kill_mid_extract.py 在 0.15s 后发信号）确定落在
+    # 抽取中途。进程被杀后由后续 recover 重新跑完整路径（rewind），不崩。
+    if os.environ.get("FOGLOAD_FORCE_MIDCUT"):
+        time.sleep(float(os.environ.get("FOGLOAD_MIDCUT_DELAY", "0.8")))
+
     events: List[str] = []
     hex_rows = []
     payload = ""
     keypoints: List[str] = []
     if trace_path.is_file():
-        for line in trace_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        for line in read_trace_lines(trace_path):
             if line.startswith("EVENT "):
                 events.append(line[6:])
             elif line.startswith("HEX "):

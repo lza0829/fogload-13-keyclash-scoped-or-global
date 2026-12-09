@@ -25,6 +25,22 @@ SAMPLES: List[Dict[str, Any]] = [
         "blurb": "关键口令与标志串被拆成两段延迟合并，静态扫字符串会落空。",
         "obfuscation": "分段延迟合并",
     },
+    {
+        "id": "clash_a",
+        "name": "撞名样本·甲",
+        "binary": "sample_clash_a",
+        "blurb": "运行时动态抽出 COMMON-GATE，与撞名批次的乙样本同名（甲先抽出）。",
+        "obfuscation": "逐字节异或 + 运行时拼表·跨样本撞名",
+        "batch": "keyclash",
+    },
+    {
+        "id": "clash_b",
+        "name": "撞名样本·乙",
+        "binary": "sample_clash_b",
+        "blurb": "运行时动态抽出同一个 COMMON-GATE，且是批次内后抽出的同名行。",
+        "obfuscation": "逐字节异或 + 运行时拼表·跨样本撞名",
+        "batch": "keyclash",
+    },
 ]
 
 

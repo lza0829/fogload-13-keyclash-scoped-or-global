@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# 运行时迹；dial.json 由裁决页写入（工作区保留一份默认 scoped，不入库）
+data/runs/*.trace
+data/dial.json
+*.trace
+
+# 编辑器 / 系统
+.DS_Store

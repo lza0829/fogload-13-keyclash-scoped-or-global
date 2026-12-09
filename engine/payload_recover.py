@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from engine.catalog import get_sample, load_expected
 from engine.dynamic_trace import run_dynamic
+from engine.policy_runtime import apply_to_bundle
 from engine.present import lines_of, table, view
 
 
@@ -36,5 +37,7 @@ def recover(sample_id: str, dynamic: dict | None = None) -> dict:
             ],
         ),
     )
-    out.update({"ok": match, "sample_id": sample_id, "got": got, "want": want, "dynamic": dyn, "policy_applied": False, "active_arm": None})
-    return out
+    out.update({"ok": match, "sample_id": sample_id, "got": got, "want": want, "dynamic": dyn})
+    # 荷载正文本身不参与撞名裁决；但恢复结果同样盖当前作用域权威章，
+    # 保证同一 dial 下 recover 与 keypoints 的 active_arm 一致。
+    return apply_to_bundle(out)

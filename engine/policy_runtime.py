@@ -43,7 +43,10 @@ def apply_to_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
     out["policy_ready"] = ok
     out["policy_reason"] = reason
     if not ok:
-        out["ok"] = False
+        # 裁决面未就绪（未选臂/模块未接线）时只挂状态，不篡改抽取/还原自身结论；
+        # 合取总评仍会通过 surface_ready 把总评压为未通过。
+        out.setdefault("active_arm", None)
+        out["policy_applied"] = False
         return out
     arm = read_dial().get("arm")
     mod = importlib.import_module(f"engine.policies.{arm}.handler")

@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from engine.catalog import get_sample
-from engine.dynamic_trace import run_dynamic
+from engine.dynamic_trace import run_dynamic, read_trace_lines
 from engine.present import lines_of, table, view
 
 
@@ -16,7 +16,7 @@ def slices_for(sample_id: str, dynamic: dict | None = None) -> dict:
     rows = []
     if trace_path and Path(trace_path).is_file():
         stage = "-"
-        for line in Path(trace_path).read_text(encoding="utf-8", errors="replace").splitlines():
+        for line in read_trace_lines(Path(trace_path)):
             if line.startswith("EVENT "):
                 # EVENT stage=xxx len=n
                 parts = dict(

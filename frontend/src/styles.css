@@ -249,6 +249,38 @@ th {
   color: var(--danger);
 }
 
+.kc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.kc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.kc-hint {
+  color: var(--muted);
+  font-size: 0.82rem;
+  align-self: center;
+}
+
+.kc-foot {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 1100px) {
+  .kc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 860px) {
   .lab {
     grid-template-columns: 1fr;

@@ -21,6 +21,7 @@ const NAV = [
   ["/keypoints", "关键点对读"],
   ["/memslice", "内存切片"],
   ["/suite", "抽取合取"],
+  ["/keyclash", "撞名对拍"],
   ["/dial", "裁决选择"],
   ["/contrast", "失败对照"],
 ];
@@ -193,6 +194,143 @@ function SuitePage() {
   );
 }
 
+const CLASH_SAMPLES = ["clash_a", "clash_b"];
+
+function KeyclashPage() {
+  const [duel, setDuel] = useState(null);
+  const [duelErr, setDuelErr] = useState("");
+  const [duelBusy, setDuelBusy] = useState(false);
+  const [dialRows, setDialRows] = useState([]);
+  const [batch, setBatch] = useState(null);
+  const [batchErr, setBatchErr] = useState("");
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [pages, setPages] = useState({});
+  const [pagesErr, setPagesErr] = useState("");
+
+  const loadDuel = useCallback(async () => {
+    setDuelBusy(true);
+    setDuelErr("");
+    try {
+      setDuel(await api("/api/keyclash/crosscheck?rounds=3"));
+    } catch (e) {
+      setDuelErr(String(e.message || e));
+    } finally {
+      setDuelBusy(false);
+    }
+  }, []);
+
+  const loadDial = useCallback(async () => {
+    try {
+      const d = await api("/api/dial");
+      setDialRows(d?.table?.rows || []);
+    } catch {
+      /* 裁决面未就绪时仍允许页面展示对拍报表 */
+    }
+  }, []);
+
+  const loadBatch = useCallback(async () => {
+    setBatchBusy(true);
+    setBatchErr("");
+    try {
+      setBatch(await api("/api/keyclash/batch?batch_id=keyclash"));
+    } catch (e) {
+      setBatchErr(String(e.message || e));
+    } finally {
+      setBatchBusy(false);
+    }
+  }, []);
+
+  const loadPages = useCallback(async () => {
+    setPagesErr("");
+    try {
+      const entries = await Promise.all(
+        CLASH_SAMPLES.map(async (sid) => [sid, await api(`/api/keypoints?sample_id=${sid}`)]),
+      );
+      setPages(Object.fromEntries(entries));
+    } catch (e) {
+      setPagesErr(String(e.message || e));
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDuel();
+    loadDial();
+    loadBatch();
+    loadPages();
+  }, [loadDuel, loadDial, loadBatch, loadPages]);
+
+  async function pickArm(arm) {
+    setBatchBusy(true);
+    setBatchErr("");
+    try {
+      await api("/api/dial", { method: "POST", body: JSON.stringify({ arm }) });
+      await Promise.all([loadDial(), loadBatch(), loadPages()]);
+    } catch (e) {
+      setBatchErr(String(e.message || e));
+      setBatchBusy(false);
+    }
+  }
+
+  const currentArm = batch?.active_arm || dialRows.find((r) => r[2] === "当前")?.[0] || null;
+
+  return (
+    <div className="kc-stack">
+      <Board
+        title="跨样本同名关键点 · 多轮对拍报表"
+        data={duel}
+        err={duelErr}
+        busy={duelBusy}
+        onRefresh={loadDuel}
+        extra={
+          <span className="kc-hint">同一撞名批次连跑 3 轮真实动态抽取，双臂分别裁决，成功行集合必须核出相反结果</span>
+        }
+      />
+      <Board
+        title="撞名批次 · 按所选作用域重跑"
+        data={batch}
+        err={batchErr}
+        busy={batchBusy}
+        onRefresh={loadBatch}
+        extra={
+          <>
+            {dialRows.map(([arm, label]) => (
+              <button
+                key={arm}
+                type="button"
+                disabled={batchBusy}
+                aria-pressed={currentArm === arm}
+                style={
+                  currentArm === arm
+                    ? { background: "var(--lime)", color: "var(--ink)", borderColor: "var(--lime)" }
+                    : undefined
+                }
+                onClick={() => pickArm(arm)}
+              >
+                {label}
+                {currentArm === arm ? "·当前" : "·切换"}
+              </button>
+            ))}
+          </>
+        }
+      />
+      <div className="kc-grid">
+        {CLASH_SAMPLES.map((sid) => (
+          <Board
+            key={sid}
+            title={`各样本关键点页 · ${sid}`}
+            data={pages[sid]}
+            err={pagesErr && !pages[sid] ? pagesErr : ""}
+            busy={!pages[sid]}
+          />
+        ))}
+      </div>
+      <p className="kc-foot">
+        说明：本页只核跨样本同名关键点的作用域成功行集合与各样本关键点页；双会话当前正文、嵌套层中途截断的成败不并入。
+      </p>
+    </div>
+  );
+}
+
 function Shell({ children }) {
   const { sampleId, setSampleId } = useContext(SampleCtx);
   return (
@@ -221,6 +359,8 @@ function Shell({ children }) {
             <select id="sid" value={sampleId} onChange={(e) => setSampleId(e.target.value)}>
               <option value="alpha">晨雾样本</option>
               <option value="beta">夜雾样本</option>
+              <option value="clash_a">撞名样本·甲</option>
+              <option value="clash_b">撞名样本·乙</option>
             </select>
           </div>
         </div>
@@ -243,6 +383,7 @@ export default function App() {
           <Route path="/keypoints" element={<SamplePage endpoint="/api/keypoints" title="关键点对读" />} />
           <Route path="/memslice" element={<SamplePage endpoint="/api/memslice" title="内存切片" />} />
           <Route path="/suite" element={<SuitePage />} />
+          <Route path="/keyclash" element={<KeyclashPage />} />
           <Route path="/dial" element={<DialPage />} />
           <Route path="/contrast" element={<SamplePage endpoint="/api/contrast" title="失败对照" />} />
         </Routes>

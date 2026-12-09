@@ -1,0 +1,5 @@
+{
+  "payload_text": "CLASH-B::shared-batch-proof",
+  "keypoints": ["B-LOCAL-TRACE", "COMMON-GATE"],
+  "stages": ["enter_main", "xor_decode"]
+}

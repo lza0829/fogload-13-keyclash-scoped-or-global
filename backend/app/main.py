@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from engine.catalog import SAMPLES, get_sample, list_samples_view
 from engine.dynamic_trace import run_dynamic
 from engine.fail_compare import compare_paths
+from engine.keyclash import build_duel_report, current_batch_view, get_batch
 from engine.keypoint import compare_keypoints
 from engine.memslice import slices_for
 from engine.payload_recover import recover
@@ -49,6 +50,10 @@ def ui_only(payload: dict) -> dict:
     for k in ("ok", "static_failed"):
         if k in payload:
             out[k] = bool(payload[k])
+    # 放行当前作用域臂标量（字符串），页面据此显示作用域角标
+    arm = payload.get("active_arm")
+    if isinstance(arm, str) and arm:
+        out["active_arm"] = arm
     return out
 
 
@@ -138,6 +143,26 @@ def api_contrast(sample_id: str = Query("alpha")):
     return ui_only(compare_paths(sample_id))
 
 
+
+
+@app.get("/api/keyclash/crosscheck")
+def api_keyclash_crosscheck(rounds: int = Query(3, ge=1, le=10)):
+    """跨样本同名关键点多轮双臂对拍报表（同一撞名批次两边核出相反结果）。"""
+    report = build_duel_report("keyclash", rounds=rounds)
+    return ui_only(report["view"])
+
+
+@app.get("/api/keyclash/batch")
+def api_keyclash_batch(batch_id: str = Query("keyclash")):
+    """按 dial 当前作用域重跑撞名批次，返回该臂成功关键点行表。
+
+    切换 /api/dial 到另一臂后再请求本接口，成功行集合整表改口。
+    """
+    try:
+        get_batch(batch_id)
+    except KeyError as exc:
+        raise HTTPException(404, "撞名批次不存在") from exc
+    return ui_only(current_batch_view(batch_id))
 
 
 @app.get("/api/dial")
